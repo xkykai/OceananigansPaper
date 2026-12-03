@@ -232,7 +232,11 @@ if haskey(ENV, "BAROCLINIC_FRAME_STRIDE")
     times = runs[argmax([length(r.times) for r in runs])].times
     times = times[times .≤ snapshot_day * days + 1]
     Label(fig[4, 1:Ncols], (@lift @sprintf("%.2f days", $t / day)), fontsize=24, tellwidth=false)
-    record(fig, outname * ".mp4", times[1:parse(Int, ENV["BAROCLINIC_FRAME_STRIDE"]):end], framerate=parse(Int, get(ENV, "BAROCLINIC_FRAMERATE", "24"))) do tt
+    times = times[1:parse(Int, ENV["BAROCLINIC_FRAME_STRIDE"]):end]
+    # BAROCLINIC_CHUNK = "k/N" renders only the k-th of N contiguous pieces of the frames
+    k, N = parse.(Int, split(get(ENV, "BAROCLINIC_CHUNK", "1/1"), "/"))
+    times = collect(Iterators.partition(times, cld(length(times), N)))[k]
+    record(fig, outname * ".mp4", times, framerate=parse(Int, get(ENV, "BAROCLINIC_FRAMERATE", "24"))) do tt
         t[] = tt
     end
 end

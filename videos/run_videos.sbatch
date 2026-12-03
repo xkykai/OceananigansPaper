@@ -25,10 +25,10 @@ hostname; date -u; nvidia-smi --query-gpu=index,name,memory.total --format=csv,n
 $J -e 'using Pkg; Pkg.precompile(); using CUDA; CUDA.versioninfo()'
 
 if [ "${SMOKE:-0}" = 1 ]; then
-    CYLINDER_STOP_TIME=1; STOP_DAYS=2; VIDEO_DAY=2; CYLINDER_VIDEO_START=0; CYLINDER_VIDEO_STOP=1
+    CYLINDER_STOP_TIME=1; STOP_DAYS=2; VIDEO_DAY=2; CYLINDER_VIDEO_START=0; CYLINDER_VIDEO_STOP=1; CHUNKS=3
     export BAROCLINIC_PROGRESS=200
 else
-    CYLINDER_STOP_TIME=200; STOP_DAYS=180; VIDEO_DAY=180; CYLINDER_VIDEO_START=100; CYLINDER_VIDEO_STOP=200
+    CYLINDER_STOP_TIME=200; STOP_DAYS=180; VIDEO_DAY=180; CYLINDER_VIDEO_START=100; CYLINDER_VIDEO_STOP=200; CHUNKS=40
 fi
 
 # Same settings as the published 180-day runs: fixed Δt = 2 min, 60 substeps, SplitRungeKutta3, T noise 1e-2, no S noise
@@ -58,10 +58,18 @@ export BAROCLINIC_CFL=fixed BAROCLINIC_DT=120 BAROCLINIC_STOP_DAYS=$STOP_DAYS BA
         $J $P/figures/regen/baroclinic_wave_yinyang.jl > ../logs/baroclinic_yin_yang.log 2>&1 &
     wait
     echo "baroclinic simulations done after ${SECONDS}s"
-    BAROCLINIC_RUNDIR=. BAROCLINIC_SNAPSHOT_DAY=$VIDEO_DAY BAROCLINIC_FRAME_STRIDE=1 BAROCLINIC_FRAMERATE=40 \
-        BAROCLINIC_OUT=baroclinic_wave_four_grids $J $P/figures/visualize_baroclinic_wave_with_yinyang.jl \
-        > ../logs/baroclinic_video.log 2>&1
-    echo "baroclinic video exit $? after ${SECONDS}s"
+    # A four-globe frame takes tens of seconds in CairoMakie, so the frames are rendered in parallel chunks and joined
+    mkdir -p chunks; rm -f chunks/*
+    for k in $(seq 1 $CHUNKS); do
+        JULIA_NUM_THREADS=2 BAROCLINIC_RUNDIR=. BAROCLINIC_SNAPSHOT_DAY=$VIDEO_DAY BAROCLINIC_FRAME_STRIDE=1 \
+            BAROCLINIC_FRAMERATE=40 BAROCLINIC_CHUNK=$k/$CHUNKS BAROCLINIC_OUT=chunks/$(printf %03d $k) \
+            $J $P/figures/visualize_baroclinic_wave_with_yinyang.jl > ../logs/baroclinic_video_$k.log 2>&1 &
+    done
+    wait
+    (cd chunks && ls [0-9]*.mp4 | sed "s/^/file '/; s/$/'/") > chunks/list.txt
+    cp chunks/001.png baroclinic_wave_four_grids_day$VIDEO_DAY.png
+    $J -e 'using CairoMakie; run(`$(CairoMakie.Makie.FFMPEG_jll.ffmpeg()) -loglevel error -f concat -safe 0 -i chunks/list.txt -c copy -y baroclinic_wave_four_grids.mp4`)'
+    echo "baroclinic video exit $? after ${SECONDS}s ($(wc -l < chunks/list.txt) of $CHUNKS chunks)"
 ) &
 
 wait

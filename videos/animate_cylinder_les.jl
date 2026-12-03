@@ -13,7 +13,7 @@ frames = findall(τ -> t₀ - 1e-6 ≤ τ ≤ t₁ + 1e-6, t)
 framerate = parse(Int, get(ENV, "VIDEO_FRAMERATE", "60"))
 @info "frames" length(frames) t[first(frames)] t[last(frames)] framerate
 
-fig = Figure(size=(1110, 420))
+fig = Figure(size=(1110, 470))
 ax = Axis(fig[1, 1], aspect=3, xlabel="x", ylabel="y")
 n = Observable(first(frames))
 ζn = @lift ζt[$n]

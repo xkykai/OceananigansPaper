@@ -4,7 +4,8 @@
 # same size, and masked to the cells each panel owns (owned_weights > 1/2), so no Makie Yin-Yang recipe is needed (that is PR #6297, after 0.116.1).
 #
 # Env: BAROCLINIC_SNAPSHOT_DAY (default 60); BAROCLINIC_FILE_{LAT_LON,TRIPOLAR,ROTATED,YINYANG} override the files;
-#      BAROCLINIC_OUT (default baroclinic_wave_with_yinyang); BAROCLINIC_FRAME_STRIDE makes an MP4 as well.
+#      BAROCLINIC_OUT (default baroclinic_wave_with_yinyang); BAROCLINIC_FRAME_STRIDE makes an MP4 as well,
+#      at BAROCLINIC_FRAMERATE (default 24) frames per second; BAROCLINIC_RUNDIR is the directory of the default files.
 # A run whose file ends before the requested day is shown at its last frame and labelled with the day it stopped.
 using Oceananigans
 using Oceananigans.Units
@@ -134,7 +135,7 @@ function load_yinyang(filename, label)
     return GlobeRun(label, x, y, z, times, n -> remap("ζ", n, 1e5), n -> remap("T", n, 1))
 end
 
-rundir = "/shared/greg_aeolus_earth/ocepaper-runs/figures/baroclinic_wave"
+rundir = get(ENV, "BAROCLINIC_RUNDIR", "/shared/greg_aeolus_earth/ocepaper-runs/figures/baroclinic_wave")
 # BAROCLINIC_SUFFIX (default "_fixed": the corrected-setup runs) picks baroclinic_wave_<grid><suffix>.jld2;
 # BAROCLINIC_GRIDS (default "lat_lon,tripolar,rotated,yinyang") picks the columns and their order
 suffix = get(ENV, "BAROCLINIC_SUFFIX", "_fixed")
@@ -231,7 +232,7 @@ if haskey(ENV, "BAROCLINIC_FRAME_STRIDE")
     times = runs[argmax([length(r.times) for r in runs])].times
     times = times[times .≤ snapshot_day * days + 1]
     Label(fig[4, 1:Ncols], (@lift @sprintf("%.2f days", $t / day)), fontsize=24, tellwidth=false)
-    record(fig, outname * ".mp4", times[1:parse(Int, ENV["BAROCLINIC_FRAME_STRIDE"]):end], framerate=24) do tt
+    record(fig, outname * ".mp4", times[1:parse(Int, ENV["BAROCLINIC_FRAME_STRIDE"]):end], framerate=parse(Int, get(ENV, "BAROCLINIC_FRAMERATE", "24"))) do tt
         t[] = tt
     end
 end

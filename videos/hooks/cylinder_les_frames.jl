@@ -1,5 +1,5 @@
-# Float32 vorticity frames over the plotted window x ∈ [-3, 21], y ∈ [-4, 4], every CYLINDER_FRAME_INTERVAL
-# (default 1/12) for the video. CYLINDER_STOP_TIME shortens the run (default: the listing's stop_time).
+# Float32 vorticity frames over the plotted window x ∈ [-3, 21], y ∈ [-4, 4], CYLINDER_FRAMES_PER_TIME (default 12)
+# per unit time, for the video. CYLINDER_STOP_TIME shortens the run (default: the listing's stop_time).
 function regen_hook!(sim)
     u, v, w = sim.model.velocities
     grid = sim.model.grid

@@ -1,8 +1,7 @@
 # LES panel of figures/regen/animate_cylinder.jl as its own video, from the ζ frames written by
 # videos/hooks/cylinder_les_frames.jl. Same limits, colour map and immersed-cell colour as the paper figure.
-# Usage: julia --project=videos animate_cylinder_les.jl cylinder_les_video_frames.jld2
-# Env: CYLINDER_VIDEO_START / CYLINDER_VIDEO_STOP (default 100 / 200), VIDEO_FRAMERATE (default 60),
-#      VIDEO_OUT (default flow_around_cylinder_les.mp4)
+# Usage: julia --project=environments/oceananigans-0117 videos/animate_cylinder_les.jl cylinder_les_video_frames.jld2
+# Env: CYLINDER_VIDEO_START / CYLINDER_VIDEO_STOP (default 100 / 200), VIDEO_FRAMERATE (default 60)
 using Oceananigans, CairoMakie, Printf
 
 ζt = FieldTimeSeries(ARGS[1], "ζ"; backend=OnDisk())
@@ -23,6 +22,6 @@ text!(ax, 0.01, 0.95, align=(:left, :top), space=:relative, text="LES (Re → �
 Label(fig[0, 1], @lift(@sprintf("t = %.2f", t[$n])), tellwidth=false)
 resize_to_layout!(fig)
 
-record(fig, get(ENV, "VIDEO_OUT", "flow_around_cylinder_les.mp4"), frames; framerate) do nn
+record(fig, "flow_around_cylinder_les.mp4", frames; framerate) do nn
     n[] = nn
 end

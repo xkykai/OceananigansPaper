@@ -235,7 +235,7 @@ if haskey(ENV, "BAROCLINIC_FRAME_STRIDE")
     times = times[1:parse(Int, ENV["BAROCLINIC_FRAME_STRIDE"]):end]
     # BAROCLINIC_CHUNK = "k/N" renders only the k-th of N contiguous pieces of the frames
     k, N = parse.(Int, split(get(ENV, "BAROCLINIC_CHUNK", "1/1"), "/"))
-    times = collect(Iterators.partition(times, cld(length(times), N)))[k]
+    times = times[(k - 1) * length(times) ÷ N + 1:k * length(times) ÷ N]
     record(fig, outname * ".mp4", times, framerate=parse(Int, get(ENV, "BAROCLINIC_FRAMERATE", "24"))) do tt
         t[] = tt
     end

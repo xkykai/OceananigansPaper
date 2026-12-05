@@ -12,8 +12,8 @@ function regen_hook!(sim)
         ut = FieldTimeSeries(ENV["CYLINDER_RESTART_FILE"], "u"; backend=OnDisk())
         vt = FieldTimeSeries(ENV["CYLINDER_RESTART_FILE"], "v"; backend=OnDisk())
         n = findfirst(t -> abs(t - t₀) < 1e-6, ut.times)
-        set!(u, interior(ut[n]))
-        set!(v, interior(vt[n]))
+        set!(u, Array(interior(ut[n])))
+        set!(v, Array(interior(vt[n])))
         model.clock.time = t₀
         @info "restarted from $(ENV["CYLINDER_RESTART_FILE"]) at t = $t₀"
     end

@@ -5,7 +5,7 @@ as the paper, in the `environments/oceananigans-0117` environment.
 
 | Video | Simulation | Frames | Plot script |
 |---|---|---|---|
-| `cylinder_les/flow_around_cylinder_les.mp4` | `listings/flow_around_cylinder.jl` (LES), with `hooks/cylinder_les_frames.jl` adding ζ every 1/12 time unit | t = 100–200, 60 fps, 20 s | `animate_cylinder_les.jl` |
+| `cylinder_les/flow_around_cylinder_les.mp4` | `listings/flow_around_cylinder.jl` (LES), with `hooks/cylinder_les_frames.jl` adding ζ every 1/60 time unit from t = 180 | t = 180–200, 60 fps, 20 s | `animate_cylinder_les.jl` |
 | `baroclinic_wave/baroclinic_wave_four_grids.mp4` | `figures/regen/baroclinic_wave_paper.jl` (lat-lon, tripolar, rotated) and `figures/regen/baroclinic_wave_yinyang.jl`, fixed Δt = 2 min, SplitRungeKutta3, 180 days | every 0.25 days, 40 fps, 18 s | `figures/visualize_baroclinic_wave_with_yinyang.jl` |
 
 `run_videos.sbatch` runs the five simulations on one node, one GPU each, and renders each video when its runs
@@ -19,3 +19,7 @@ sbatch -D ~/ocepaper-videos videos/run_videos.sbatch            # SMOKE=1 for a 
 The initial temperature noise is unseeded, so each baroclinic run differs. All four grids grow to max|u| ≈ 10 m/s
 after about 100 days, and a run can end in a `DomainError`; rerun it, then render again with
 `BAROCLINIC_FILE_<GRID>` pointing at the new file.
+
+To redo only the cylinder window from an existing run, start from its saved fields (every 2 time units) in a new
+directory, since the listing overwrites its output files:
+`CYLINDER_RESTART_FILE=<run>/flow_around_cylinder_les_ReInf_Ny2048_fields.jld2 CYLINDER_RESTART_TIME=180`.

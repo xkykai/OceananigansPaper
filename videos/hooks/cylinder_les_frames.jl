@@ -1,5 +1,5 @@
-# Float32 vorticity frames over the plotted window x ∈ [-3, 21], y ∈ [-4, 4], CYLINDER_FRAMES_PER_TIME (default 40)
-# per unit time from t = CYLINDER_FRAMES_START (default 182), for the video. CYLINDER_STOP_TIME shortens the run
+# Float32 vorticity frames over the plotted window x ∈ [-3, 21], y ∈ [-4, 4], CYLINDER_FRAMES_PER_TIME (default 20)
+# per unit time from t = CYLINDER_FRAMES_START (default 164), for the video. CYLINDER_STOP_TIME shortens the run
 # (default: the listing's stop_time). CYLINDER_RESTART_FILE / CYLINDER_RESTART_TIME start from the u and v of an
 # earlier run's fields file (written every 2 time units).
 function regen_hook!(sim)
@@ -22,8 +22,8 @@ function regen_hook!(sim)
     y = Array(ynodes(model.grid, Face()))
     i = findfirst(≥(-3), x):findlast(≤(21), x)
     j = findfirst(≥(-4), y):findlast(≤(4), y)
-    start = parse(Float64, get(ENV, "CYLINDER_FRAMES_START", "182"))
-    interval = 1 / parse(Float64, get(ENV, "CYLINDER_FRAMES_PER_TIME", "40"))
+    start = parse(Float64, get(ENV, "CYLINDER_FRAMES_START", "164"))
+    interval = 1 / parse(Float64, get(ENV, "CYLINDER_FRAMES_PER_TIME", "20"))
     sim.output_writers[:frames] = JLD2Writer(model, (; ζ = ∂x(v) - ∂y(u)),
                                              filename = "cylinder_les_video_frames.jld2",
                                              schedule = SpecifiedTimes(collect(start:interval:sim.stop_time)),

@@ -1,5 +1,5 @@
 # visualize_baroclinic_wave.jl with a fourth column for the Yin-Yang grid (regen/baroclinic_wave_yinyang.jl).
-# Same globes, colour maps, ranges and layout. The Yin-Yang panels are read straight from the JLD2 file (each panel's
+# Same globes, colour maps and ranges, with larger globes and fonts. The Yin-Yang panels are read straight from the JLD2 file (each panel's
 # core + overlap), placed on the sphere at the geographic cell centres of a CPU YinYangGrid of the
 # same size, and masked to the cells each panel owns (owned_weights > 1/2), so no Makie Yin-Yang recipe is needed (that is PR #6297, after 0.116.1).
 #
@@ -161,10 +161,12 @@ stopped_early(run, t) = run.times[end] < t - 1
 ##### Figure
 #####
 
-fig = Figure(size=(400 * Ncols, 860))
-# viewmode=:fit and no protrusions make each globe fill its cell, so no negative gaps are needed (they pushed
-# the bottom row off the figure). All globes are drawn unshaded, so the Yin-Yang column matches the others.
-kw = (elevation=deg2rad(70), azimuth=deg2rad(180), aspect=:equal, viewmode=:fitzoom, protrusions=0)
+fig = Figure(size=(400 * Ncols, 800), fontsize=24)
+# viewmode=:fitzoom fits the axis box, not the globe. Unclipped z limits of ±0.176 make the box, seen from 70°
+# elevation, exactly as tall as the globe, so each globe fills its cell. All globes are drawn unshaded, so the
+# Yin-Yang column matches the others.
+kw = (elevation=deg2rad(70), azimuth=deg2rad(180), aspect=:data, viewmode=:fitzoom, protrusions=0,
+      limits=(-1, 1, -1, 1, -0.176, 0.176), clip=false)
 shading = NoShading
 
 global_grid = LatitudeLongitudeGrid(size=(360, 180, 1), longitude=(0, 360), latitude=(-90, 90), z=(0, 1))
@@ -203,21 +205,21 @@ for (c, run) in enumerate(runs)
         hidedecorations!(ax)
         hidespines!(ax)
     end
-    Label(fig[0, c], run.label, tellwidth=false, fontsize=22)
+    Label(fig[0, c], run.label, tellwidth=false, fontsize=28)
     note = @lift stopped_early(run, $t) ?
                  @sprintf("blew up: last output %.2f days", run.times[end] / day) : ""
-    Label(fig[3, c], note, tellwidth=false, fontsize=18, color=:firebrick)
+    Label(fig[3, c], note, tellwidth=false, color=:firebrick)
 end
 
-Colorbar(fig[1, Ncols+1], sf[:ζ], height=Relative(0.6), flipaxis=true, vertical=true,
-         label="Relative vorticity (10⁻⁵ s⁻¹)", labelsize=20)
-Colorbar(fig[2, Ncols+1], sf[:T], height=Relative(0.6), flipaxis=true, vertical=true,
-         label="Surface temperature (ᵒC)", labelsize=20)
+Colorbar(fig[1, Ncols+1], sf[:ζ], height=Relative(0.85), flipaxis=true, vertical=true,
+         label="Relative vorticity (10⁻⁵ s⁻¹)", labelsize=28)
+Colorbar(fig[2, Ncols+1], sf[:T], height=Relative(0.85), flipaxis=true, vertical=true,
+         label="Surface temperature (ᵒC)", labelsize=28)
 
 rowgap!(fig.layout, 1, 0)
 rowgap!(fig.layout, 2, 10)
 for c in 1:Ncols-1
-    colgap!(fig.layout, c, 10)
+    colgap!(fig.layout, c, 0)
 end
 isempty(footnote) || Label(fig[5, 1:Ncols], footnote, fontsize=16, tellwidth=false, color=:gray30)
 
@@ -227,11 +229,10 @@ for run in runs
 end
 save(outname * ".png", fig)
 
-# Animation: every BAROCLINIC_FRAME_STRIDE-th output time of the longest run, with a day counter.
+# Animation: every BAROCLINIC_FRAME_STRIDE-th output time of the longest run.
 if haskey(ENV, "BAROCLINIC_FRAME_STRIDE")
     times = runs[argmax([length(r.times) for r in runs])].times
     times = times[times .≤ snapshot_day * days + 1]
-    Label(fig[4, 1:Ncols], (@lift @sprintf("%.2f days", $t / day)), fontsize=24, tellwidth=false)
     times = times[1:parse(Int, ENV["BAROCLINIC_FRAME_STRIDE"]):end]
     # BAROCLINIC_CHUNK = "k/N" renders only the k-th of N contiguous pieces of the frames
     k, N = parse.(Int, split(get(ENV, "BAROCLINIC_CHUNK", "1/1"), "/"))

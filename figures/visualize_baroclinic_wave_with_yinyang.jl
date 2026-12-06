@@ -162,11 +162,11 @@ stopped_early(run, t) = run.times[end] < t - 1
 #####
 
 fig = Figure(size=(400 * Ncols, 800), fontsize=24)
-# viewmode=:fitzoom fits the axis box, not the globe. Unclipped z limits of ±0.176 make the box, seen from 70°
-# elevation, exactly as tall as the globe, so each globe fills its cell. All globes are drawn unshaded, so the
-# Yin-Yang column matches the others.
+# viewmode=:fitzoom fits the axis box, not the globe. Seen from 70° elevation, a box of ±1.25 horizontally and
+# ±0.22 vertically (unclipped) is 1.25 globe diameters both wide and tall, so each globe spans 80% of its cell.
+# All globes are drawn unshaded, so the Yin-Yang column matches the others.
 kw = (elevation=deg2rad(70), azimuth=deg2rad(180), aspect=:data, viewmode=:fitzoom, protrusions=0,
-      limits=(-1, 1, -1, 1, -0.176, 0.176), clip=false)
+      limits=(-1.25, 1.25, -1.25, 1.25, -0.22, 0.22), clip=false)
 shading = NoShading
 
 global_grid = LatitudeLongitudeGrid(size=(360, 180, 1), longitude=(0, 360), latitude=(-90, 90), z=(0, 1))
@@ -205,15 +205,15 @@ for (c, run) in enumerate(runs)
         hidedecorations!(ax)
         hidespines!(ax)
     end
-    Label(fig[0, c], run.label, tellwidth=false, fontsize=28)
+    Label(fig[0, c], run.label, tellwidth=false, fontsize=26)
     note = @lift stopped_early(run, $t) ?
                  @sprintf("blew up: last output %.2f days", run.times[end] / day) : ""
     Label(fig[3, c], note, tellwidth=false, color=:firebrick)
 end
 
-Colorbar(fig[1, Ncols+1], sf[:ζ], height=Relative(0.85), flipaxis=true, vertical=true,
+Colorbar(fig[1, Ncols+1], sf[:ζ], height=Relative(0.75), flipaxis=true, vertical=true,
          label="Relative vorticity (10⁻⁵ s⁻¹)", labelsize=28)
-Colorbar(fig[2, Ncols+1], sf[:T], height=Relative(0.85), flipaxis=true, vertical=true,
+Colorbar(fig[2, Ncols+1], sf[:T], height=Relative(0.75), flipaxis=true, vertical=true,
          label="Surface temperature (ᵒC)", labelsize=28)
 
 rowgap!(fig.layout, 1, 0)
